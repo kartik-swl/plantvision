@@ -1,0 +1,33 @@
+# Rust build output
+/target/
+**/*.rs.bk
+
+# Rust/IDE/OS files
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.swp
+*.swo
+
+# Python environments and caches
+.venv/
+venv/
+env/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ipynb_checkpoints/
+
+# Local datasets, outputs, and logs
+/data/raw/
+/data/processed/
+/reports/
+*.log
+
+# Environment and secrets
+.env
+.env.*
+!.env.example
+
