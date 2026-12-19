@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#f5f7ef">
+    <title>Plant Vision</title>
+    <link rel="stylesheet" href="/style.css">
+    <script src="/app.js" defer></script>
+  </head>
+  <body>
+    <main class="page">
+      <header class="site-header">
+        <a class="brand" href="/" aria-label="Plant Vision home">
+          <span class="brand-mark" aria-hidden="true">PV</span>
+          <span>Plant Vision</span>
+        </a>
+        <span id="server-status" class="server-status" role="status">Connecting…</span>
+      </header>
+
+      <section class="intro" aria-labelledby="page-title">
+        <p class="eyebrow">LEAF HEALTH CHECK</p>
+        <h1 id="page-title">A clearer look at plant health.</h1>
+        <p class="intro-copy">
+          Upload a clear photo of a leaf to get a model prediction and confidence score.
+        </p>
+      </section>
+
+      <section class="analysis-card" aria-labelledby="upload-title">
+        <div class="card-heading">
+          <div>
+            <p class="eyebrow">IMAGE ANALYSIS</p>
+            <h2 id="upload-title">Choose a leaf photo</h2>
+          </div>
+          <span class="step-badge" aria-hidden="true">01</span>
+        </div>
+
+        <form id="prediction-form">
+          <label id="drop-zone" class="drop-zone" for="image-input">
+            <input id="image-input" name="image" type="file" accept="image/jpeg,image/png,image/webp" required>
+            <span class="upload-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none">
+                <path d="M12 16V4m0 0L7.5 8.5M12 4l4.5 4.5M5 15.5v3A1.5 1.5 0 0 0 6.5 20h11a1.5 1.5 0 0 0 1.5-1.5v-3" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+            </span>
+            <span class="drop-title">Drop your image here</span>
+            <span class="drop-subtitle">or <span class="browse-link">browse files</span></span>
+            <span class="file-hint">JPG, PNG or WebP · up to 10 MB</span>
+          </label>
+
+          <div id="preview-wrap" class="preview-wrap" hidden>
+            <img id="image-preview" alt="Selected leaf preview">
+            <div class="preview-meta">
+              <span id="file-name"></span>
+              <button id="remove-image" class="text-button" type="button">Remove</button>
+            </div>
+          </div>
+
+          <button id="submit-button" class="submit-button" type="submit" disabled>
+            <span class="button-label">Analyze leaf</span>
+            <span class="button-arrow" aria-hidden="true">→</span>
+          </button>
+        </form>
+
+        <div id="message" class="message" role="status" aria-live="polite" hidden></div>
+        <section id="result" class="result" aria-live="polite" hidden>
+          <div class="result-icon" aria-hidden="true">✓</div>
+          <div class="result-copy">
+            <p class="eyebrow">MODEL PREDICTION</p>
+            <h3 id="disease-name"></h3>
+            <p id="confidence"></p>
+          </div>
+        </section>
+      </section>
+
+      <p class="disclaimer">
+        Predictions are a guide, not a definitive diagnosis. Check important decisions with a plant-health expert.
+      </p>
+      <footer>PLANT VISION <span aria-hidden="true">·</span> IMAGE-BASED PREDICTION</footer>
+    </main>
+  </body>
+</html>
