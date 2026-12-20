@@ -44,6 +44,9 @@ async fn predict(
     State(state): State<AppState>,
     mut multipart: Multipart,
 ) -> Result<Json<Prediction>, ApiError> {
+    let engine = state
+        .engine
+        .ok_or_else(|| ApiError::model_unavailable(state.unavailable_reason.as_deref()))?;
     let mut image_bytes = None;
     while let Some(field) = multipart
         .next_field()
@@ -72,9 +75,6 @@ async fn predict(
 
     let image_bytes = image_bytes
         .ok_or_else(|| ApiError::bad_request("Multipart field 'image' is required".to_owned()))?;
-    let engine = state
-        .engine
-        .ok_or_else(|| ApiError::model_unavailable(state.unavailable_reason.as_deref()))?;
     let prediction = run_prediction(engine, image_bytes).await?;
     Ok(Json(prediction))
 }

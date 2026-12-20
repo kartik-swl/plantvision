@@ -44,6 +44,7 @@ function releasePreview() {
 function selectImage(file) {
   clearMessage();
   resetResult();
+  document.querySelector(".analysis-card").classList.toggle("has-preview", Boolean(file));
 
   if (!file) {
     releasePreview();
@@ -121,9 +122,9 @@ form.addEventListener("submit", async (event) => {
     const body = new FormData();
     body.append("image", file);
     const response = await fetch("/api/predict", { method: "POST", body });
-    const payload = await response.json();
+    const payload = await response.json().catch(() => null);
     if (!response.ok) {
-      throw new Error(payload.error || "The image could not be analyzed.");
+      throw new Error(payload?.error || "The image could not be analyzed.");
     }
 
     diseaseName.textContent = payload.disease;

@@ -27,6 +27,10 @@ pub(crate) fn prediction_from_scores(
         if scores.iter().any(|score| !(0.0..=1.0).contains(score)) {
             return Err("Configured model probabilities must be between 0 and 1".to_owned());
         }
+        let probability_sum: f32 = scores.iter().sum();
+        if !probability_sum.is_finite() || (probability_sum - 1.0).abs() > 1.0e-3 {
+            return Err("Configured model probabilities must sum to 1".to_owned());
+        }
         scores.to_vec()
     } else {
         let max_score = scores.iter().copied().fold(f32::NEG_INFINITY, f32::max);
@@ -89,5 +93,11 @@ mod tests {
     fn rejects_label_count_mismatches() {
         let error = prediction_from_scores(&[0.5, 0.5], &labels(), true).unwrap_err();
         assert!(error.contains("2 scores"));
+    }
+
+    #[test]
+    fn rejects_probability_outputs_that_do_not_sum_to_one() {
+        let error = prediction_from_scores(&[0.5, 0.5, 0.5], &labels(), true).unwrap_err();
+        assert!(error.contains("sum to 1"));
     }
 }

@@ -91,47 +91,6 @@ impl PreprocessingConfig {
                         values.push(channel[pixel_index]);
                     }
                 }
-
-                #[cfg(test)]
-                mod tests {
-                    use image::{DynamicImage, Rgb, RgbImage};
-
-                    use super::{ChannelOrder, InputLayout, PreprocessingConfig};
-
-                    #[test]
-                    fn creates_normalized_nchw_tensor_with_rgb_channels() {
-                        let config = PreprocessingConfig {
-                            input_width: 1,
-                            input_height: 1,
-                            input_layout: InputLayout::Nchw,
-                            channel_order: ChannelOrder::Rgb,
-                            mean: [0.0, 0.0, 0.0],
-                            std: [1.0, 1.0, 1.0],
-                        };
-                        let image =
-                            DynamicImage::ImageRgb8(RgbImage::from_pixel(1, 1, Rgb([255, 128, 0])));
-
-                        assert_eq!(config.tensor(&image), vec![1.0, 128.0 / 255.0, 0.0]);
-                        assert_eq!(config.tensor_shape(), vec![1, 3, 1, 1]);
-                    }
-
-                    #[test]
-                    fn creates_nhwc_tensor_in_configured_bgr_order() {
-                        let config = PreprocessingConfig {
-                            input_width: 1,
-                            input_height: 1,
-                            input_layout: InputLayout::Nhwc,
-                            channel_order: ChannelOrder::Bgr,
-                            mean: [0.0; 3],
-                            std: [1.0; 3],
-                        };
-                        let image =
-                            DynamicImage::ImageRgb8(RgbImage::from_pixel(1, 1, Rgb([255, 128, 0])));
-
-                        assert_eq!(config.tensor(&image), vec![0.0, 128.0 / 255.0, 1.0]);
-                        assert_eq!(config.tensor_shape(), vec![1, 1, 1, 3]);
-                    }
-                }
                 values
             }
         }
@@ -142,5 +101,44 @@ impl PreprocessingConfig {
             InputLayout::Nchw => vec![1, 3, self.input_height as usize, self.input_width as usize],
             InputLayout::Nhwc => vec![1, self.input_height as usize, self.input_width as usize, 3],
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use image::{DynamicImage, Rgb, RgbImage};
+
+    use super::{ChannelOrder, InputLayout, PreprocessingConfig};
+
+    #[test]
+    fn creates_normalized_nchw_tensor_with_rgb_channels() {
+        let config = PreprocessingConfig {
+            input_width: 1,
+            input_height: 1,
+            input_layout: InputLayout::Nchw,
+            channel_order: ChannelOrder::Rgb,
+            mean: [0.0, 0.0, 0.0],
+            std: [1.0, 1.0, 1.0],
+        };
+        let image = DynamicImage::ImageRgb8(RgbImage::from_pixel(1, 1, Rgb([255, 128, 0])));
+
+        assert_eq!(config.tensor(&image), vec![1.0, 128.0 / 255.0, 0.0]);
+        assert_eq!(config.tensor_shape(), vec![1, 3, 1, 1]);
+    }
+
+    #[test]
+    fn creates_nhwc_tensor_in_configured_bgr_order() {
+        let config = PreprocessingConfig {
+            input_width: 1,
+            input_height: 1,
+            input_layout: InputLayout::Nhwc,
+            channel_order: ChannelOrder::Bgr,
+            mean: [0.0; 3],
+            std: [1.0; 3],
+        };
+        let image = DynamicImage::ImageRgb8(RgbImage::from_pixel(1, 1, Rgb([255, 128, 0])));
+
+        assert_eq!(config.tensor(&image), vec![0.0, 128.0 / 255.0, 1.0]);
+        assert_eq!(config.tensor_shape(), vec![1, 1, 1, 3]);
     }
 }

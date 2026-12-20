@@ -96,6 +96,7 @@ impl InferenceEngine {
         let mut limits = Limits::default();
         limits.max_image_width = Some(MAX_IMAGE_WIDTH);
         limits.max_image_height = Some(MAX_IMAGE_HEIGHT);
+        limits.max_alloc = Some(MAX_IMAGE_WIDTH as u64 * MAX_IMAGE_HEIGHT as u64 * 4);
         reader.limits(limits);
         let image = reader.decode()?;
 
