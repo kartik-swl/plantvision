@@ -4,7 +4,7 @@ Plant Vision is a local web app for predicting plant-leaf disease classes from a
 
 ## Model files
 
-The repository's `models/plantvision.onnx` and `models/labels.json` are empty placeholders. Replace them with a trained model and its labels, and create `models/model_config.json` based on the exact preprocessing and output contract used to train/export the model.
+The repository includes a trained ONNX model at `models/plantvision.onnx`, its ordered class list in `models/labels.json`, and matching inference settings in `models/model_config.json`.
 
 `models/labels.json` must be a JSON array of class names in the same order as the model output, for example:
 
@@ -15,12 +15,13 @@ The repository's `models/plantvision.onnx` and `models/labels.json` are empty pl
 Use `models/model_config.example.json` as a format reference, not as a guaranteed match for your model. The required configuration fields are:
 
 - `preprocessing.input_width` and `input_height`: dimensions expected by the ONNX model.
+- `preprocessing.resize_shorter_side`: optional shorter-side resize size before a centered crop to the configured input dimensions. Leave it `null` to resize directly.
 - `preprocessing.input_layout`: `nchw` or `nhwc`, with batch size one.
 - `preprocessing.channel_order`: `rgb` or `bgr`.
 - `preprocessing.mean` and `std`: three per-channel normalization values applied after scaling pixels to `[0, 1]`.
 - `scores_are_probabilities`: `true` when the model emits probabilities; otherwise logits are converted with softmax.
 
-Images are resized directly to the configured width and height with triangle filtering. The model must accept a single float32 image tensor and emit a single float32 output containing one score per configured label. Match these settings to the training pipeline; incorrect preprocessing can produce plausible-looking but inaccurate results.
+Images are resized with triangle filtering. If `resize_shorter_side` is set, the image is center-cropped to the configured input aspect ratio before resizing and taking the centered input-size crop. The model must accept a single float32 image tensor and emit a single float32 output containing one score per configured label. Match these settings to the training pipeline; incorrect preprocessing can produce plausible-looking but inaccurate results.
 
 ## Run locally
 

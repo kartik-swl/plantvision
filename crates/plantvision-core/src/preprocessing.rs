@@ -22,6 +22,8 @@ pub enum ChannelOrder {
 pub struct PreprocessingConfig {
     pub input_width: u32,
     pub input_height: u32,
+    #[serde(default)]
+    pub resize_shorter_side: Option<u32>,
     pub input_layout: InputLayout,
     pub channel_order: ChannelOrder,
     pub mean: [f32; 3],
@@ -39,6 +41,24 @@ impl PreprocessingConfig {
             return Err(InferenceError::InvalidConfig(
                 "Input width and height must not exceed 8192".to_owned(),
             ));
+        }
+        if let Some(shorter_side) = self.resize_shorter_side {
+            if shorter_side < self.input_width.min(self.input_height) || shorter_side > 8192 {
+                return Err(InferenceError::InvalidConfig(
+                    "Resize shorter side must be between the smaller input dimension and 8192"
+                        .to_owned(),
+                ));
+            }
+            let resized_longer_side = if self.input_width <= self.input_height {
+                u64::from(shorter_side) * u64::from(self.input_height) / u64::from(self.input_width)
+            } else {
+                u64::from(shorter_side) * u64::from(self.input_width) / u64::from(self.input_height)
+            };
+            if resized_longer_side > 8192 {
+                return Err(InferenceError::InvalidConfig(
+                    "Resized input dimensions must not exceed 8192".to_owned(),
+                ));
+            }
         }
         if self
             .mean
@@ -59,9 +79,47 @@ impl PreprocessingConfig {
     }
 
     pub fn tensor(&self, image: &DynamicImage) -> Vec<f32> {
-        let resized = image
-            .resize_exact(self.input_width, self.input_height, FilterType::Triangle)
-            .to_rgb8();
+        let resized = if let Some(shorter_side) = self.resize_shorter_side {
+            let image_ratio = u64::from(image.width()) * u64::from(self.input_height);
+            let target_ratio = u64::from(image.height()) * u64::from(self.input_width);
+            let cropped = if image_ratio > target_ratio {
+                let width = (u64::from(image.height()) * u64::from(self.input_width)
+                    / u64::from(self.input_height)) as u32;
+                let left = (image.width() - width) / 2;
+                image.crop_imm(left, 0, width.max(1), image.height())
+            } else if image_ratio < target_ratio {
+                let height = (u64::from(image.width()) * u64::from(self.input_height)
+                    / u64::from(self.input_width)) as u32;
+                let top = (image.height() - height) / 2;
+                image.crop_imm(0, top, image.width(), height.max(1))
+            } else {
+                image.clone()
+            };
+
+            let (resized_width, resized_height) = if self.input_width <= self.input_height {
+                (
+                    shorter_side,
+                    (u64::from(shorter_side) * u64::from(self.input_height)
+                        / u64::from(self.input_width)) as u32,
+                )
+            } else {
+                (
+                    (u64::from(shorter_side) * u64::from(self.input_width)
+                        / u64::from(self.input_height)) as u32,
+                    shorter_side,
+                )
+            };
+            let scaled = cropped.resize_exact(resized_width, resized_height, FilterType::Triangle);
+            let left = (resized_width - self.input_width) / 2;
+            let top = (resized_height - self.input_height) / 2;
+            scaled
+                .crop_imm(left, top, self.input_width, self.input_height)
+                .to_rgb8()
+        } else {
+            image
+                .resize_exact(self.input_width, self.input_height, FilterType::Triangle)
+                .to_rgb8()
+        };
         let pixel_count = (self.input_width * self.input_height) as usize;
         let mut channels = [
             Vec::with_capacity(pixel_count),
@@ -115,6 +173,7 @@ mod tests {
         let config = PreprocessingConfig {
             input_width: 1,
             input_height: 1,
+            resize_shorter_side: None,
             input_layout: InputLayout::Nchw,
             channel_order: ChannelOrder::Rgb,
             mean: [0.0, 0.0, 0.0],
@@ -131,6 +190,7 @@ mod tests {
         let config = PreprocessingConfig {
             input_width: 1,
             input_height: 1,
+            resize_shorter_side: None,
             input_layout: InputLayout::Nhwc,
             channel_order: ChannelOrder::Bgr,
             mean: [0.0; 3],
@@ -140,5 +200,32 @@ mod tests {
 
         assert_eq!(config.tensor(&image), vec![0.0, 128.0 / 255.0, 1.0]);
         assert_eq!(config.tensor_shape(), vec![1, 1, 1, 3]);
+    }
+
+    #[test]
+    fn resizes_and_center_crops_when_a_shorter_side_is_configured() {
+        let config = PreprocessingConfig {
+            input_width: 2,
+            input_height: 2,
+            resize_shorter_side: Some(4),
+            input_layout: InputLayout::Nchw,
+            channel_order: ChannelOrder::Rgb,
+            mean: [0.0; 3],
+            std: [1.0; 3],
+        };
+        let mut image = RgbImage::from_pixel(4, 4, Rgb([0, 255, 0]));
+        for x in 0..4 {
+            image.put_pixel(x, 0, Rgb([255, 0, 0]));
+            image.put_pixel(x, 3, Rgb([255, 0, 0]));
+        }
+        for y in 0..4 {
+            image.put_pixel(0, y, Rgb([255, 0, 0]));
+            image.put_pixel(3, y, Rgb([255, 0, 0]));
+        }
+
+        assert_eq!(
+            config.tensor(&DynamicImage::ImageRgb8(image)),
+            vec![0.0, 0.0, 0.0, 0.0, 1.0, 1.0, 1.0, 1.0, 0.0, 0.0, 0.0, 0.0]
+        );
     }
 }

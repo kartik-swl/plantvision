@@ -1,0 +1,12 @@
+{
+  "preprocessing": {
+    "input_width": 224,
+    "input_height": 224,
+    "resize_shorter_side": 256,
+    "input_layout": "nchw",
+    "channel_order": "rgb",
+    "mean": [0.485, 0.456, 0.406],
+    "std": [0.229, 0.224, 0.225]
+  },
+  "scores_are_probabilities": false
+}
