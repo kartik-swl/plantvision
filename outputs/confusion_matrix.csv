@@ -1,0 +1,9 @@
+﻿actual \ predicted,Anthracnose,Bacterial_Canker,Cutting_Weevil,Die_Back,Gall_Midge,Healthy,Powdery_Mildew,Sooty_Mould
+Anthracnose,159,0,0,0,1,0,0,0
+Bacterial_Canker,0,160,0,0,0,0,0,0
+Cutting_Weevil,0,0,160,0,0,0,0,0
+Die_Back,0,0,0,160,0,0,0,0
+Gall_Midge,0,0,0,0,159,0,1,0
+Healthy,0,0,0,2,0,158,0,0
+Powdery_Mildew,0,0,0,0,0,0,159,1
+Sooty_Mould,0,0,0,0,1,0,0,159

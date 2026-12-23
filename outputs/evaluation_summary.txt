@@ -1,0 +1,6 @@
+MLD24 MobileNetV3-Small evaluation summary
+Test accuracy: 99.5312%
+Best validation accuracy: 99.7656%
+Split sizes: train=3840, validation=1280, test=1280
+Classes (8): Anthracnose, Bacterial_Canker, Cutting_Weevil, Die_Back, Gall_Midge, Healthy, Powdery_Mildew, Sooty_Mould
+Confusion matrix rows are actual labels; columns are predicted labels.
