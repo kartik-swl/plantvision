@@ -29,10 +29,12 @@ def write_confusion_csv(path: Path, class_names: list[str], matrix: list[list[in
 
 def write_classification_report(path: Path, per_class: dict[str, dict[str, float | int]]) -> None:
     fields = ["class", "precision", "recall", "f1-score", "support"]
+    rows = list(per_class.items())
+    if not rows:
+        raise ValueError("Per-class metrics must include at least one class.")
     with path.open("w", newline="", encoding="utf-8-sig") as file:
         writer = csv.DictWriter(file, fieldnames=fields)
         writer.writeheader()
-        rows = list(per_class.items())
         for class_name, scores in rows:
             writer.writerow(
                 {
@@ -44,6 +46,14 @@ def write_classification_report(path: Path, per_class: dict[str, dict[str, float
                 }
             )
         total = sum(int(scores["support"]) for _, scores in rows)
+        weighted_denominator = total or 1
+        weighted_precision = sum(
+            float(scores["precision"]) * int(scores["support"]) for _, scores in rows
+        ) / weighted_denominator
+        weighted_recall = sum(
+            float(scores["recall"]) * int(scores["support"]) for _, scores in rows
+        ) / weighted_denominator
+        weighted_f1 = sum(float(scores["f1"]) * int(scores["support"]) for _, scores in rows) / weighted_denominator
         writer.writerow(
             {
                 "class": "macro avg",
@@ -56,9 +66,9 @@ def write_classification_report(path: Path, per_class: dict[str, dict[str, float
         writer.writerow(
             {
                 "class": "weighted avg",
-                "precision": f"{sum(float(s['precision']) * int(s['support']) for _, s in rows) / total:.6f}",
-                "recall": f"{sum(float(s['recall']) * int(s['support']) for _, s in rows) / total:.6f}",
-                "f1-score": f"{sum(float(s['f1']) * int(s['support']) for _, s in rows) / total:.6f}",
+                "precision": f"{weighted_precision:.6f}",
+                "recall": f"{weighted_recall:.6f}",
+                "f1-score": f"{weighted_f1:.6f}",
                 "support": total,
             }
         )
@@ -130,11 +140,20 @@ def main() -> None:
     parser.add_argument("--metrics", type=Path, default=Path("outputs/mld24_test_metrics.json"))
     parser.add_argument("--output-dir", type=Path, default=Path("outputs"))
     args = parser.parse_args()
+    if not args.metrics.is_file():
+        parser.error(
+            f"metrics file not found: {args.metrics}. Run `python training/train_mango.py` "
+            "from the project root to generate it, or pass an existing metrics JSON with --metrics."
+        )
     metrics = json.loads(args.metrics.read_text(encoding="utf-8"))
     classes = metrics["class_order"]
     matrix = metrics["confusion_matrix"]
+    if not classes:
+        raise ValueError("Metrics must include at least one class.")
     if len(matrix) != len(classes) or any(len(row) != len(classes) for row in matrix):
         raise ValueError("Confusion-matrix dimensions do not match the class list.")
+    if set(metrics["per_class"]) != set(classes):
+        raise ValueError("Per-class metrics do not match the class list.")
     args.output_dir.mkdir(parents=True, exist_ok=True)
 
     write_confusion_csv(args.output_dir / "confusion_matrix.csv", classes, matrix)

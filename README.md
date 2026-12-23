@@ -23,6 +23,20 @@ Use `models/model_config.example.json` as a format reference, not as a guarantee
 
 Images are resized with triangle filtering. If `resize_shorter_side` is set, the image is center-cropped to the configured input aspect ratio before resizing and taking the centered input-size crop. The model must accept a single float32 image tensor and emit a single float32 output containing one score per configured label. Match these settings to the training pipeline; incorrect preprocessing can produce plausible-looking but inaccurate results.
 
+## Rust server setup
+
+Install the Rust stable toolchain (Rust 1.85 or newer, including Cargo) and a native C/C++ toolchain with the C++ standard-library development files. For example:
+
+```sh
+# Fedora
+sudo dnf install gcc gcc-c++ libstdc++-devel
+
+# Debian/Ubuntu
+sudo apt install build-essential
+```
+
+The direct Rust crate dependencies are `axum`, `image`, `ort`, `serde`, `serde_json`, `thiserror`, `tokio`, `tower-http`, `tracing`, and `tracing-subscriber`. `tower` is used by the server tests. Cargo downloads these crates automatically when you build or test; the first build also downloads the ONNX Runtime binaries required by `ort`.
+
 ## Run locally
 
 From the project root:
@@ -31,7 +45,7 @@ From the project root:
 cargo run -p plantvision-server
 ```
 
-The first build downloads the ONNX Runtime binaries required by the `ort` crate. Open <http://127.0.0.1:3000>. Set `RUST_LOG=debug` to enable more detailed server logs.
+Open <http://127.0.0.1:3000>. Set `RUST_LOG=debug` to enable more detailed server logs.
 
 The server remains available for the UI when model artifacts are missing or invalid; `/api/health` reports a degraded state and `/api/predict` returns an explicit `503` until valid artifacts are installed.
 
@@ -46,6 +60,27 @@ Optional environment variables:
 | `PLANTVISION_FRONTEND` | `frontend/` | Static frontend directory |
 
 The prediction endpoint accepts a multipart `image` field. Supported formats are JPEG, PNG, and WebP; uploads are limited to 10 MiB.
+
+## Model training setup
+
+Training requires Python packages listed in `requirements.txt`: PyTorch, Torchvision, Pillow, ONNX, and ONNX Runtime. The requirements file also configures the PyTorch XPU package index. From the project root, create and install into a virtual environment:
+
+```sh
+python -m venv .venv
+source .venv/bin/activate
+python -m pip install -r requirements.txt
+```
+
+## Export evaluation reports
+
+The evaluation exporter reads `outputs/mld24_test_metrics.json`, which is generated when training and test evaluation finish. From the project root, run:
+
+```sh
+python training/train_mango.py
+python training/export_evaluation.py
+```
+
+If the metrics JSON already exists at another path, pass it with `--metrics`.
 
 ## Test
 
